@@ -1,7 +1,7 @@
 package io.github.mangi.eta.ui.app
 
 import android.os.SystemClock
-import io.github.mangi.eta.agent.runtime.AgentEvent
+import io.github.mangi.eta.agent.runtime.ipc.AgentEvent
 import io.github.mangi.eta.agent.model.CitationFormatter
 import io.github.mangi.eta.agent.model.CitationSource
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
