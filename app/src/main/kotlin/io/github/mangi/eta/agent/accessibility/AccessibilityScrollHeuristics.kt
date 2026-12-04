@@ -89,6 +89,14 @@ internal object AccessibilityScrollHeuristics {
     private const val MAX_SCROLL_SEARCH_NODES = 512
     private const val SCROLL_ANCHOR_NODE_LIMIT = 48
 
+    /**
+     * `AccessibilityAction.ACTION_SCROLL_IN_DIRECTION` 的 id，该字段是 API 34 才加入的。
+     * 不能直接引用系统字段：本对象在类初始化时读取它，Android 13 上字段不存在会让整个类
+     * 初始化失败（首次 NoSuchFieldError，之后 NoClassDefFoundError），所有节点观察都会中断。
+     * 低版本系统不会向节点暴露这个动作，数值常量不会误匹配。
+     */
+    private const val SCROLL_IN_DIRECTION_ACTION_ID = 16908382 // 0x0102005e
+
     private val SCROLL_ACTION_IDS = setOf(
         AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
         AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id,
@@ -100,7 +108,7 @@ internal object AccessibilityScrollHeuristics {
         AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_DOWN.id,
         AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_LEFT.id,
         AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_RIGHT.id,
-        AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id,
+        SCROLL_IN_DIRECTION_ACTION_ID,
     )
 
     private val VERTICAL_DIRECTION_ACTION_IDS = setOf(
@@ -216,7 +224,7 @@ internal object AccessibilityScrollHeuristics {
                 )
             }
         }
-        val inDirection = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id
+        val inDirection = SCROLL_IN_DIRECTION_ACTION_ID
         if (inDirection in actionIds) {
             val args = Bundle().apply {
                 putInt(
@@ -338,7 +346,7 @@ internal object AccessibilityScrollHeuristics {
                 AccessibilityNodeInfo.ACTION_SCROLL_FORWARD in actions ||
                     AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD in actions
                 ) -> 2
-            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_IN_DIRECTION.id in actions -> 1
+            SCROLL_IN_DIRECTION_ACTION_ID in actions -> 1
             else -> 0
         }
     }

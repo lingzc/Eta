@@ -1,0 +1,108 @@
+name: Eta Android 13 Lint (NewApi)
+
+# 系统排查：minSdk=33 而上游按 Android 14 (API 34) 起编写，任何未加版本守卫的
+# API 34+ 引用在 Android 13 上会在运行期抛 NoSuchFieldError / NoClassDefFoundError /
+# NoSuchMethodError。编译通过发现不了，只能靠 lint 的 NewApi 检查。
+
+on:
+  push:
+    branches:
+      - android13-features
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android13-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: 排查 Android 13 上不存在的系统接口
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      # 与 android13-build.yml 保持一致：云端 runner 使用官方源与上游内存参数。
+      - name: 还原官方构建配置
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("settings.gradle.kts")
+          lines = [l for l in p.read_text().splitlines()
+                   if "maven.aliyun.com" not in l and "国内镜像" not in l]
+          p.write_text("\n".join(lines) + "\n")
+
+          p = Path("gradle.properties")
+          out = []
+          for line in p.read_text().splitlines():
+              if line.startswith("org.gradle.jvmargs="):
+                  out.append("org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8")
+              elif line.startswith("kotlin.daemon.jvmargs="):
+                  out.append("kotlin.daemon.jvmargs=-Xmx4g")
+              elif line.startswith("org.gradle.configuration-cache="):
+                  out.append("org.gradle.configuration-cache=true")
+              elif line.startswith("org.gradle.workers.max="):
+                  out.append("org.gradle.workers.max=2")
+              else:
+                  out.append(line)
+          p.write_text("\n".join(out) + "\n")
+
+          p = Path("gradle/wrapper/gradle-wrapper.properties")
+          out = []
+          for line in p.read_text().splitlines():
+              if line.startswith("distributionUrl="):
+                  out.append("distributionUrl=https\\://services.gradle.org/distributions/gradle-9.7.1-bin.zip")
+              elif line.startswith("retries="):
+                  out.append("retries=3")
+              else:
+                  out.append(line)
+          p.write_text("\n".join(out) + "\n")
+          PY
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+
+      - name: 安装 Build Tools 37
+        shell: bash
+        run: sdkmanager "build-tools;37.0.0"
+
+      - name: 写入 local.properties
+        shell: bash
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      # NewApi：调用了高于 minSdk 的接口且没有版本守卫。
+      # InlinedApi：引用了高于 minSdk 的编译期常量（不崩溃但语义可能不存在）。
+      # lint 任务在发现问题时会以非零退出，这里不阻断，改由下面的步骤读取报告。
+      - name: 运行 Lint（仅 NewApi / InlinedApi）
+        continue-on-error: true
+        shell: bash
+        run: ./gradlew --no-daemon :app:lintDebug --check NewApi,InlinedApi || true
+
+      - name: 输出报告到日志
+        if: always()
+        shell: bash
+        run: |
+          report=app/build/reports/lint-results-debug.txt
+          if [ -f "$report" ]; then
+            echo "=== lint 结果（共 $(grep -cE '^[^ ].*: (Error|Warning):' "$report" || true) 条）==="
+            cat "$report"
+          else
+            echo "未生成 lint 文本报告"
+            find app/build/reports -maxdepth 2 -type f 2>/dev/null || true
+          fi
+
+      - name: 上传报告
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: eta-android13-lint
+          path: app/build/reports/lint-results-debug.*
+          if-no-files-found: warn
+          retention-days: 30

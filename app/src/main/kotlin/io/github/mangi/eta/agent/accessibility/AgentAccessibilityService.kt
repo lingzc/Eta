@@ -1500,6 +1500,8 @@ class AgentAccessibilityService : AccessibilityService() {
         val failureCodes: Map<Int, Int>,
         val timedOut: Boolean,
         val criticalWindowMissing: Boolean,
+        /** 因存在无法识别的相关浮窗而主动阻断；调用方不得再用其他来源兜底出图。 */
+        val blockedByUnknownWindow: Boolean = false,
     ) {
         val partial: Boolean get() = bitmap != null && !complete
 
@@ -1527,6 +1529,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 failureCodes = emptyMap(),
                 timedOut = false,
                 criticalWindowMissing = true,
+                blockedByUnknownWindow = true,
             )
         }
     }

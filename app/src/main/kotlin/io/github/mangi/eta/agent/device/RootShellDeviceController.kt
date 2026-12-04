@@ -871,10 +871,14 @@ internal class RootShellDeviceController(
             return ScreenCapture.failed(source = "virtual_display", code = "SCREENSHOT_UNAVAILABLE")
         }
         val excludedPackages = screenshotExcludedPackages()
-        // Android 14 起优先逐窗口截图，排除 Eta 浮层；旧系统只保留满足排除合同的 Root 回退。
+        // Android 14 起逐窗口截图，排除 Eta 浮层；旧系统（Android 13 + Root）走同一个排除合同函数，
+        // 内部由 RootScreenshotFallback 整屏截图并把必须排除的浮层区域涂黑。
+        // 入口不能按 SDK 版本跳过，否则 Android 13 上带遮罩的回退永远不可达。
         val service = AgentAccessibilityService.current()
         val windowScreenshotSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-        if (service != null && windowScreenshotSupported) {
+        // Android 13 的图来自 root screencap + 涂黑，来源如实标注为 root。
+        val captureSource = if (windowScreenshotSupported) "accessibility" else "root"
+        if (service != null) {
             val captureStartedAt = SystemClock.elapsedRealtime()
             val result = runCatching {
                 service.captureScreenshotExcludingOverlays(excludedPackages)
@@ -896,7 +900,8 @@ internal class RootShellDeviceController(
                 }
                 if (image != null) {
                     logger.debug {
-                        "Agent device action=capture_screenshot outcome=completed source=accessibility " +
+                        "Agent device action=capture_screenshot outcome=completed " +
+                            "source=$captureSource " +
                             "capture_ms=${capturedAt - captureStartedAt} " +
                             "encode_ms=${SystemClock.elapsedRealtime() - capturedAt} " +
                             "image=${image.width}x${image.height} bytes=${image.bytes}"
@@ -905,7 +910,7 @@ internal class RootShellDeviceController(
                 if (image != null && image.bytes > 0) {
                     return ScreenCapture(
                         image = image,
-                        source = "accessibility",
+                        source = captureSource,
                         complete = result.complete,
                         partial = result.partial,
                         expectedWindows = result.expectedWindows,
@@ -922,18 +927,22 @@ internal class RootShellDeviceController(
                     "Agent device action=capture_screenshot outcome=failed " +
                         "reason=critical_window_missing failures=${result.failureCodes.size}"
                 )
-                return ScreenCapture(
-                    image = null,
-                    source = "accessibility",
-                    complete = false,
-                    partial = false,
-                    expectedWindows = result.expectedWindows,
-                    capturedWindows = result.capturedWindows,
-                    missingWindowIds = result.missingWindowIds,
-                    failureCodes = result.failureCodes,
-                    timedOut = result.timedOut,
-                    criticalWindowMissing = true,
-                )
+                // Android 13 上带遮罩的 Root 截图失败时，继续向下走按策略门控的回退，
+                // 与放开入口前的行为一致；因未知第三方浮窗而阻断时绝不出图。
+                if (windowScreenshotSupported || result.blockedByUnknownWindow) {
+                    return ScreenCapture(
+                        image = null,
+                        source = captureSource,
+                        complete = false,
+                        partial = false,
+                        expectedWindows = result.expectedWindows,
+                        capturedWindows = result.capturedWindows,
+                        missingWindowIds = result.missingWindowIds,
+                        failureCodes = result.failureCodes,
+                        timedOut = result.timedOut,
+                        criticalWindowMissing = true,
+                    )
+                }
             }
         }
         if (
