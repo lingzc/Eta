@@ -23,13 +23,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-import io.github.mangi.eta.agent.model.catalog.AgentWebToolCatalog
+import io.github.mangi.eta.agent.model.AgentWebToolCatalog
 import io.github.mangi.eta.agent.model.CitationFormatter
 import io.github.mangi.eta.agent.model.CitationSource
-import io.github.mangi.eta.agent.model.provider.AgentModelClient
-import io.github.mangi.eta.agent.model.provider.AssistantBlockKind
-import io.github.mangi.eta.agent.model.provider.ProviderEvent
-import io.github.mangi.eta.agent.model.provider.ProviderRequest
+import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.AssistantBlockKind
+import io.github.mangi.eta.agent.model.ProviderEvent
+import io.github.mangi.eta.agent.model.ProviderRequest
 
 class OpenAiResponsesProviderTest {
     @Test

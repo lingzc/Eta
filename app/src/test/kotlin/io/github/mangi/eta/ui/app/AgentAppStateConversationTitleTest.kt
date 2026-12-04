@@ -2,12 +2,12 @@ package io.github.mangi.eta.ui.state
 
 import android.content.Context
 import io.github.mangi.eta.agent.model.ConversationTitleGenerator
-import io.github.mangi.eta.agent.model.provider.AgentModelClient
-import io.github.mangi.eta.agent.model.provider.AgentProviderClient
-import io.github.mangi.eta.agent.model.provider.ProviderEvent
-import io.github.mangi.eta.agent.model.provider.ProviderRequest
-import io.github.mangi.eta.agent.model.provider.ProviderResponse
-import io.github.mangi.eta.agent.model.provider.openai.OpenAiChatCompletionsProvider
+import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.AgentProviderClient
+import io.github.mangi.eta.agent.model.ProviderEvent
+import io.github.mangi.eta.agent.model.ProviderRequest
+import io.github.mangi.eta.agent.model.ProviderResponse
+import io.github.mangi.eta.agent.model.OpenAiChatCompletionsProvider
 import io.github.mangi.eta.agent.roleplay.CharacterCard
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.RoleplayBinding
