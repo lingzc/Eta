@@ -37,11 +37,11 @@ class EntrySurfaceGuardTest {
         )
 
         assertNotNull(guard)
-        assertEquals("io.github.mangi.eta", guard?.targetPackageName)
+        assertEquals("io.github.mangi.eta.a13", guard?.targetPackageName)
         assertTrue(guard?.dismissOnce() == true)
         assertTrue(guard?.dismissOnce() == true)
         assertEquals(1, dismissCalls.get())
-        assertEquals(setOf("io.github.mangi.eta"), guard?.consumeScreenshotExcludedPackages())
+        assertEquals(setOf("io.github.mangi.eta.a13"), guard?.consumeScreenshotExcludedPackages())
     }
 
     @Test
@@ -80,14 +80,14 @@ class EntrySurfaceGuardTest {
         assertEquals(
             EntrySurfaceDismissPolicy.Decision.ALREADY_GONE,
             EntrySurfaceDismissPolicy.decide(
-                targetPackageName = "io.github.mangi.eta",
+                targetPackageName = "io.github.mangi.eta.a13",
                 visibility = PackageWindowVisibility.GONE,
             ),
         )
         assertEquals(
             EntrySurfaceDismissPolicy.Decision.SEND_BACK,
             EntrySurfaceDismissPolicy.decide(
-                targetPackageName = "io.github.mangi.eta",
+                targetPackageName = "io.github.mangi.eta.a13",
                 visibility = PackageWindowVisibility.VISIBLE,
             ),
         )
@@ -105,7 +105,7 @@ class EntrySurfaceGuardTest {
         assertEquals(
             EntrySurfaceDismissPolicy.Decision.DEFER,
             EntrySurfaceDismissPolicy.decide(
-                targetPackageName = "io.github.mangi.eta",
+                targetPackageName = "io.github.mangi.eta.a13",
                 visibility = PackageWindowVisibility.UNKNOWN,
             ),
         )

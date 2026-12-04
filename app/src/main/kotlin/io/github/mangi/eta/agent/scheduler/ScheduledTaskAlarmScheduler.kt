@@ -17,7 +17,7 @@ import io.github.mangi.eta.data.repository.ScheduledTaskRepository
  * 由闹钟冷启动或系统广播重新同步。
  */
 internal object ScheduledTaskAlarmScheduler {
-    const val ACTION_ALARM_FIRE = "io.github.mangi.eta.action.SCHEDULED_TASK_ALARM"
+    const val ACTION_ALARM_FIRE = "io.github.mangi.eta.a13.action.SCHEDULED_TASK_ALARM"
     private const val REQUEST_CODE = 20401
     /** 系统 AlarmManager 的最小提前量，确保刚过期的待执行点也能立即触发。 */
     private const val MIN_FUTURITY_MS = 5_000L

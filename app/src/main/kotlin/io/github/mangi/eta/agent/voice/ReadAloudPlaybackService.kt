@@ -64,7 +64,7 @@ internal class ReadAloudPlaybackService : Service() {
     }
 
     companion object {
-        private const val ACTION_STOP = "io.github.mangi.eta.action.STOP_READ_ALOUD"
+        private const val ACTION_STOP = "io.github.mangi.eta.a13.action.STOP_READ_ALOUD"
         private const val CHANNEL = "eta_read_aloud"
         private const val NOTIFICATION_ID = 4204
 
