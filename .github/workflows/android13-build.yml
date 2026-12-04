@@ -1,0 +1,90 @@
+name: Eta Android 13 Build
+
+on:
+  push:
+    branches:
+      - android13-features
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android13-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 构建 Android 13 兼容版 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      # 本机为了在国内下载依赖改过镜像与内存参数；云端 runner 有 7GB 内存，
+      # 换回官方源与原始大内存配置，编译更快也更稳。
+      - name: 还原官方构建配置
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          # settings.gradle.kts：移除阿里云镜像，使用 google()/mavenCentral()
+          p = Path("settings.gradle.kts")
+          lines = [l for l in p.read_text().splitlines()
+                   if "maven.aliyun.com" not in l and "国内镜像" not in l]
+          p.write_text("\n".join(lines) + "\n")
+
+          # gradle.properties：恢复上游大内存参数
+          p = Path("gradle.properties")
+          out = []
+          for line in p.read_text().splitlines():
+              if line.startswith("org.gradle.jvmargs="):
+                  out.append("org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8")
+              elif line.startswith("kotlin.daemon.jvmargs="):
+                  out.append("kotlin.daemon.jvmargs=-Xmx4g")
+              elif line.startswith("org.gradle.configuration-cache="):
+                  out.append("org.gradle.configuration-cache=true")
+              elif line.startswith("org.gradle.workers.max="):
+                  out.append("org.gradle.workers.max=2")
+              else:
+                  out.append(line)
+          p.write_text("\n".join(out) + "\n")
+
+          # gradle-wrapper.properties：官方源在海外 runner 上更稳定
+          p = Path("gradle/wrapper/gradle-wrapper.properties")
+          out = []
+          for line in p.read_text().splitlines():
+              if line.startswith("distributionUrl="):
+                  out.append("distributionUrl=https\\://services.gradle.org/distributions/gradle-9.7.1-bin.zip")
+              elif line.startswith("retries="):
+                  out.append("retries=3")
+              else:
+                  out.append(line)
+          p.write_text("\n".join(out) + "\n")
+          PY
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+
+      - name: 安装 Build Tools 37
+        shell: bash
+        run: sdkmanager "build-tools;37.0.0"
+
+      - name: 写入 local.properties
+        shell: bash
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: 构建 Debug APK
+        shell: bash
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: eta-android13-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
