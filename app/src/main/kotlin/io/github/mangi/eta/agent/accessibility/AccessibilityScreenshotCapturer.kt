@@ -21,7 +21,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 负责无障碍整屏截图（虚拟屏回退）与按窗口去浮层合图截图。
+ * 负责无障碍整屏截图（虚拟屏回退）、按窗口去浮层合图截图，以及
+ * Android 13 + Root 下的整屏涂黑回退（[RootScreenshotFallback]）。
  * 保持在工作线程等待回调、在有界后台线程复制硬件位图，避免阻塞主线程。
  */
 internal class AccessibilityScreenshotCapturer(
@@ -88,11 +89,10 @@ internal class AccessibilityScreenshotCapturer(
                 runCatching { onWindowsSubmitted?.invoke() }
             }
         }
-        // 旧系统没有逐窗口截图，不能用全屏截图绕过入口包与 Eta 浮层排除合同。
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return AgentAccessibilityService.ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
-        }
-        if (Looper.myLooper() == Looper.getMainLooper()) {
+        // Android 13 没有逐窗口截图 API；若有 Root，走 [RootScreenshotFallback] 整屏截图
+        // 并把必须排除的浮层区域涂黑，同样满足排除合同；无 Root 才返回不可用。
+        val legacyRootPath = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        if (!legacyRootPath && Looper.myLooper() == Looper.getMainLooper()) {
             return AgentAccessibilityService.ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
         }
         val startedAt = SystemClock.elapsedRealtime()
@@ -174,6 +174,42 @@ internal class AccessibilityScreenshotCapturer(
         if (captureWindows.isEmpty()) {
             allWindows.forEach { window -> runCatching { window.recycle() } }
             return AgentAccessibilityService.ScreenshotCaptureResult.unavailable().also { signalWindowsSubmitted() }
+        }
+        if (legacyRootPath) {
+            val excludeBounds = allWindows.mapNotNull { window ->
+                if (windowDecisions[window.id] != ScreenshotWindowPolicy.Decision.EXCLUDE) {
+                    return@mapNotNull null
+                }
+                val bounds = Rect().also(window::getBoundsInScreen)
+                if (bounds.isEmpty || !Rect.intersects(bounds, screenBounds)) null else bounds
+            }
+            val bitmap = if (RootScreenshotFallback.usable()) {
+                RootScreenshotFallback.capture(screenBounds, excludeBounds)
+            } else {
+                null
+            }
+            // 截图完成后才允许恢复 Eta 浮层，避免把入口浮层拍进画面。
+            signalWindowsSubmitted()
+            allWindows.forEach { window -> runCatching { window.recycle() } }
+            AndroidAgentLogger.debug {
+                "Agent accessibility action=capture_screenshot outcome=legacy_root " +
+                    "allWindows=${allWindows.size} validWindows=${captureWindows.size} " +
+                    "excludedBounds=${excludeBounds.size} captured=${bitmap != null}"
+            }
+            return AgentAccessibilityService.ScreenshotCaptureResult(
+                bitmap = bitmap,
+                complete = bitmap != null,
+                expectedWindows = captureWindows.size,
+                capturedWindows = if (bitmap != null) captureWindows.size else 0,
+                missingWindowIds = if (bitmap != null) emptyList() else listOf(-1),
+                failureCodes = if (bitmap != null) {
+                    emptyMap()
+                } else {
+                    mapOf(-1 to AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR)
+                },
+                timedOut = false,
+                criticalWindowMissing = bitmap == null,
+            )
         }
         val topApplicationWindowId = captureWindows
             .filter { window -> window.type == AccessibilityWindowInfo.TYPE_APPLICATION }
