@@ -1125,7 +1125,8 @@ class AgentAccessibilityService : AccessibilityService() {
     /**
      * 截取当前屏幕，排除 TYPE_ACCESSIBILITY_OVERLAY 浮层（glow/orb/bubble/resultCard/GestureIndicator）。
      */
-    fun captureScreenshotExcludingOverlays(
+    // 参数类型来自 internal 的 RootScreenshotFallback，本方法只供同模块的设备控制器调用。
+    internal fun captureScreenshotExcludingOverlays(
         excludedPackages: Set<String> = emptySet(),
         rootRunner: RootScreenshotFallback.RootBytesRunner? = null,
         onWindowsSubmitted: (() -> Unit)? = null,
