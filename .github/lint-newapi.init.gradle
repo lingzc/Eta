@@ -1,0 +1,13 @@
+// 仅用于 Android 13 的 API 兼容排查：通过 --init-script 传入，不改动项目自身的 lint 配置。
+//
+//   ./gradlew --init-script .github/lint-newapi.init.gradle :app:lintDebug
+//
+// 上游按 API 34 起编写，而本分支 minSdk=33；NewApi / InlinedApi 能列出所有
+// 未加版本守卫的高版本接口引用，这类问题编译期发现不了，只会在运行期崩溃。
+allprojects { project ->
+    project.plugins.withId("com.android.application") {
+        def lint = project.extensions.getByName("android").lint
+        // checkOnly 优先于 enable / disable：只跑这两项，避免全量 lint 的噪声与耗时。
+        lint.checkOnly.addAll(["NewApi", "InlinedApi"])
+    }
+}

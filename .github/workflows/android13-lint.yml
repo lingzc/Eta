@@ -79,24 +79,26 @@ jobs:
 
       # NewApi：调用了高于 minSdk 的接口且没有版本守卫。
       # InlinedApi：引用了高于 minSdk 的编译期常量（不崩溃但语义可能不存在）。
-      # lint 任务在发现问题时会以非零退出，这里不阻断，改由下面的步骤读取报告。
+      // checkOnly 通过初始化脚本限定：本分支 Gradle 9 的 lint 任务不再接受 --check 参数。
+      # lint 任务在发现问题时会以非零退出；是否真的跑了由下一步“报告是否存在”判定。
       - name: 运行 Lint（仅 NewApi / InlinedApi）
         continue-on-error: true
         shell: bash
-        run: ./gradlew --no-daemon :app:lintDebug --check NewApi,InlinedApi || true
+        run: ./gradlew --no-daemon --init-script .github/lint-newapi.init.gradle :app:lintDebug || true
 
+      # lint 没真正执行时不会有报告；这里必须失败，避免“任务成功但什么都没查”。
       - name: 输出报告到日志
         if: always()
         shell: bash
         run: |
           report=app/build/reports/lint-results-debug.txt
-          if [ -f "$report" ]; then
-            echo "=== lint 结果（共 $(grep -cE '^[^ ].*: (Error|Warning):' "$report" || true) 条）==="
-            cat "$report"
-          else
-            echo "未生成 lint 文本报告"
+          if [ ! -f "$report" ]; then
+            echo "::error::lint 未生成报告，检查没有真正执行"
             find app/build/reports -maxdepth 2 -type f 2>/dev/null || true
+            exit 1
           fi
+          echo "=== lint 结果（共 $(grep -cE ': (Error|Warning):' "$report" || true) 条）==="
+          cat "$report"
 
       - name: 上传报告
         if: always()
