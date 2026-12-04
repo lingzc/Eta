@@ -11,21 +11,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import io.github.mangi.eta.agent.model.format.CitationAnnotation
-import io.github.mangi.eta.agent.model.format.CitationFormatter
-import io.github.mangi.eta.agent.model.provider.AgentHttpClient
-import io.github.mangi.eta.agent.model.provider.AgentModelClient
-import io.github.mangi.eta.agent.model.provider.AgentModelFailure
-import io.github.mangi.eta.agent.model.provider.AgentProviderClient
-import io.github.mangi.eta.agent.model.provider.AssistantBlockKind
-import io.github.mangi.eta.agent.model.provider.AuthorizedProviderHttp
-import io.github.mangi.eta.agent.model.provider.EndpointKind
-import io.github.mangi.eta.agent.model.provider.ProviderCapabilities
-import io.github.mangi.eta.agent.model.provider.ProviderEvent
-import io.github.mangi.eta.agent.model.provider.ProviderRequest
-import io.github.mangi.eta.agent.model.provider.ProviderRequestHeaders
-import io.github.mangi.eta.agent.model.provider.ProviderRequestPurpose
-import io.github.mangi.eta.agent.model.provider.ProviderResponse
-import io.github.mangi.eta.agent.model.provider.ProviderUrls
 import io.github.mangi.eta.agent.model.provider.readProviderSse
 
 import io.github.mangi.eta.agent.model.format.CitationFormatter
@@ -44,7 +29,6 @@ import io.github.mangi.eta.agent.model.provider.ProviderRequestHeaders
 import io.github.mangi.eta.agent.model.provider.ProviderRequestPurpose
 import io.github.mangi.eta.agent.model.provider.ProviderResponse
 import io.github.mangi.eta.agent.model.provider.ProviderUrls
-import io.github.mangi.eta.agent.model.readProviderSse
 
 internal object OpenAiResponsesProvider : AgentProviderClient {
     private const val MAX_ERROR_CHARS = 600
