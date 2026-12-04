@@ -40,10 +40,10 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
-import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.components.currentGlassOverlayBackdrop
 import io.github.mangi.eta.ui.model.MessageSourceUi
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -105,13 +105,13 @@ internal fun MessageSourcesPill(
     GlassBottomSheet(
         show = showSheet,
         backdrop = currentGlassOverlayBackdrop(),
-        progressiveBlur = LocalAppearanceSettings.current.progressiveBlurEnabled,
         title = stringResource(R.string.chat_sources_sheet_title, sources.size),
         onDismissRequest = { showSheet = false },
-    ) { innerPadding ->
+        insideMargin = DpSize(0.dp, 0.dp),
+    ) {
         MessageSourcesSheetContent(
             sources = sources,
-            contentPadding = innerPadding,
+            contentPadding = PaddingValues(0.dp),
         )
     }
 }

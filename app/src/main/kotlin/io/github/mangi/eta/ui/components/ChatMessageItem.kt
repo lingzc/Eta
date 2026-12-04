@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.chat.MessageSourcesPill
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.LruCache
