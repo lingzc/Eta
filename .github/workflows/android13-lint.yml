@@ -79,7 +79,7 @@ jobs:
 
       # NewApi：调用了高于 minSdk 的接口且没有版本守卫。
       # InlinedApi：引用了高于 minSdk 的编译期常量（不崩溃但语义可能不存在）。
-      // checkOnly 通过初始化脚本限定：本分支 Gradle 9 的 lint 任务不再接受 --check 参数。
+      # checkOnly 通过初始化脚本限定：本分支 Gradle 9 的 lint 任务不再接受 --check 参数。
       # lint 任务在发现问题时会以非零退出；是否真的跑了由下一步“报告是否存在”判定。
       - name: 运行 Lint（仅 NewApi / InlinedApi）
         continue-on-error: true
