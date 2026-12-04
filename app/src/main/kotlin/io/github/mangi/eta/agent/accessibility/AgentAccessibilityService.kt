@@ -1127,9 +1127,14 @@ class AgentAccessibilityService : AccessibilityService() {
      */
     fun captureScreenshotExcludingOverlays(
         excludedPackages: Set<String> = emptySet(),
+        rootRunner: RootScreenshotFallback.RootBytesRunner? = null,
         onWindowsSubmitted: (() -> Unit)? = null,
     ): ScreenshotCaptureResult =
-        screenshotCapturer.captureScreenshotExcludingOverlays(excludedPackages, onWindowsSubmitted)
+        screenshotCapturer.captureScreenshotExcludingOverlays(
+            excludedPackages,
+            onWindowsSubmitted = onWindowsSubmitted,
+            rootRunner = rootRunner,
+        )
 
     private fun setNodeText(
         node: AccessibilityNodeInfo,

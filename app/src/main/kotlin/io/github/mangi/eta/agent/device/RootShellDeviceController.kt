@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.device
 
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.accessibility.RootScreenshotFallback
 import io.github.mangi.eta.agent.media.AgentImageCodec
 import io.github.mangi.eta.agent.model.provider.AgentModelClient
 import io.github.mangi.eta.agent.terminal.ShellProcessSupervisor
@@ -881,7 +882,18 @@ internal class RootShellDeviceController(
         if (service != null) {
             val captureStartedAt = SystemClock.elapsedRealtime()
             val result = runCatching {
-                service.captureScreenshotExcludingOverlays(excludedPackages)
+                // 带遮罩回退复用本控制器已验证可用的 Root 通道；Root 不可用时不注入，直接判无图。
+                service.captureScreenshotExcludingOverlays(
+                    excludedPackages,
+                    rootRunner = if (rootAvailable()) {
+                        RootScreenshotFallback.RootBytesRunner { command, timeoutMs ->
+                            val shell = runSuBytes(command, timeoutMs / 1000)
+                            RootScreenshotFallback.Outcome(shell.exitCode, shell.output)
+                        }
+                    } else {
+                        null
+                    },
+                )
             }.getOrNull()
             val bitmap = result?.bitmap
             if (bitmap != null) {

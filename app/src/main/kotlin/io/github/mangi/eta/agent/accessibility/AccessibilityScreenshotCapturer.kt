@@ -81,6 +81,9 @@ internal class AccessibilityScreenshotCapturer(
 
     fun captureScreenshotExcludingOverlays(
         excludedPackages: Set<String> = emptySet(),
+        // Android 13 的 Root 整屏回退所需的 Root 通道，由调用方在 Root 可用时注入；为空即不截图。
+        // 必须排在 onWindowsSubmitted 之前：调用方以尾随 lambda 传入该回调。
+        rootRunner: RootScreenshotFallback.RootBytesRunner? = null,
         onWindowsSubmitted: (() -> Unit)? = null,
     ): AgentAccessibilityService.ScreenshotCaptureResult {
         val windowsSubmitted = AtomicBoolean(false)
@@ -183,8 +186,8 @@ internal class AccessibilityScreenshotCapturer(
                 val bounds = Rect().also(window::getBoundsInScreen)
                 if (bounds.isEmpty || !Rect.intersects(bounds, screenBounds)) null else bounds
             }
-            val bitmap = if (RootScreenshotFallback.usable()) {
-                RootScreenshotFallback.capture(screenBounds, excludeBounds)
+            val bitmap = if (rootRunner != null) {
+                RootScreenshotFallback.capture(screenBounds, excludeBounds, rootRunner)
             } else {
                 null
             }
@@ -194,7 +197,8 @@ internal class AccessibilityScreenshotCapturer(
             AndroidAgentLogger.debug {
                 "Agent accessibility action=capture_screenshot outcome=legacy_root " +
                     "allWindows=${allWindows.size} validWindows=${captureWindows.size} " +
-                    "excludedBounds=${excludeBounds.size} captured=${bitmap != null}"
+                    "excludedBounds=${excludeBounds.size} rootRunner=${rootRunner != null} " +
+                    "captured=${bitmap != null}"
             }
             return AgentAccessibilityService.ScreenshotCaptureResult(
                 bitmap = bitmap,

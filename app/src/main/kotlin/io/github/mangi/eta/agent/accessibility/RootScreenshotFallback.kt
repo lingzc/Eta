@@ -7,8 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
+import io.github.mangi.eta.core.AndroidAgentLogger
 
 /**
  * Android 13（API < 34）下的 Root 整屏截图回退。
@@ -22,28 +21,56 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - EXCLUDE 决策的窗口区域全部涂黑，不会向模型泄露浮层内容；
  * - 其余窗口正常出现在截图中，与手势路由一致。
  *
- * 无 Root 的设备（su 执行失败一次即记忆）退回"截图不可用"，与旧行为一致。
+ * Root 命令由调用方通过 [RootBytesRunner] 注入，复用 App 已验证可用的 Root 通道
+ * （进程管理、Root 确认信封、并发排空 stderr）；不在这里另起裸 `su` 进程——两条通道
+ * 的环境与行为并不等价，各自为政会让失败原因无法定位。是否可用由调用方判断，
+ * 本类不缓存任何"没有 Root"的结论，避免一次瞬时失败被永久记住。
  */
 internal object RootScreenshotFallback {
 
     private const val SCREENCAP_TIMEOUT_MS = 8_000L
 
-    private val noRootMemo = AtomicBoolean(false)
+    /** 调用方注入的 Root 命令执行器。只执行 App 内部构造的固定命令。 */
+    fun interface RootBytesRunner {
+        /**
+         * 返回退出码与 stdout 字节。失败时 [exitCode] 非 0 或 [output] 为空；
+         * 超时按非 0 退出码上报，不得抛出模型可控的数据。
+         */
+        fun run(command: String, timeoutMs: Long): Outcome
+    }
 
-    fun usable(): Boolean = !noRootMemo.get()
+    data class Outcome(val exitCode: Int, val output: ByteArray)
 
-    /** 整屏截图并把 [excludeBounds]（逻辑像素）区域涂黑，失败返回 null。 */
-    fun capture(screenBounds: Rect, excludeBounds: List<Rect>): Bitmap? {
-        if (noRootMemo.get()) return null
-        if (screenBounds.width() <= 0 || screenBounds.height() <= 0) return null
-        val result = runSuBytes("screencap -p", SCREENCAP_TIMEOUT_MS)
-        if (result.exitCode != 0 || result.output.isEmpty()) {
-            // su 不存在或被拒绝：记住结果，后续直接判不可用，避免每次截图都试 su。
-            noRootMemo.set(true)
+    /**
+     * 整屏截图并把 [excludeBounds]（逻辑像素）区域涂黑。
+     * 失败返回 null，并以 warn 级别记录具体原因，供 logcat（tag=Eta）排查。
+     */
+    fun capture(screenBounds: Rect, excludeBounds: List<Rect>, runner: RootBytesRunner): Bitmap? {
+        if (screenBounds.width() <= 0 || screenBounds.height() <= 0) {
+            fail("reason=invalid_screen_bounds screen=${screenBounds.width()}x${screenBounds.height()}")
             return null
         }
-        val raw = BitmapFactory.decodeByteArray(result.output, 0, result.output.size) ?: return null
-        val output = try {
+        val result = try {
+            runner.run("screencap -p", SCREENCAP_TIMEOUT_MS)
+        } catch (throwable: Throwable) {
+            fail("reason=runner_threw type=${throwable.javaClass.simpleName}")
+            return null
+        }
+        if (result.exitCode != 0 || result.output.isEmpty()) {
+            fail("reason=screencap_failed exit=${result.exitCode} outputBytes=${result.output.size}")
+            return null
+        }
+        val raw = try {
+            BitmapFactory.decodeByteArray(result.output, 0, result.output.size)
+        } catch (throwable: Throwable) {
+            fail("reason=decode_threw type=${throwable.javaClass.simpleName} inputBytes=${result.output.size}")
+            null
+        }
+        if (raw == null) {
+            fail("reason=decode_failed inputBytes=${result.output.size}")
+            return null
+        }
+        return try {
             // screencap 输出物理分辨率，无障碍窗口 bounds 是逻辑像素，按比例换算遮罩区域。
             val scaleX = raw.width.toFloat() / screenBounds.width()
             val scaleY = raw.height.toFloat() / screenBounds.height()
@@ -63,29 +90,20 @@ internal object RootScreenshotFallback {
                     maskPaint,
                 )
             }
+            AndroidAgentLogger.debug {
+                "Agent accessibility action=root_screenshot outcome=completed " +
+                    "image=${raw.width}x${raw.height} excludedBounds=${excludeBounds.size} " +
+                    "scale=${scaleX},${scaleY}"
+            }
             raw
-        } catch (_: Throwable) {
+        } catch (throwable: Throwable) {
             raw.takeUnless { it.isRecycled }?.recycle()
-            return null
+            fail("reason=mask_failed type=${throwable.javaClass.simpleName} excludedBounds=${excludeBounds.size}")
+            null
         }
-        return output
     }
 
-    private class ShellBytesResult(val exitCode: Int, val output: ByteArray)
-
-    private fun runSuBytes(command: String, timeoutMs: Long): ShellBytesResult {
-        return try {
-            val process = ProcessBuilder("su", "-c", command).start()
-            val output = process.inputStream.readBytes()
-            val done = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
-            if (!done) {
-                process.destroy()
-                ShellBytesResult(-1, ByteArray(0))
-            } else {
-                ShellBytesResult(process.exitValue(), if (process.exitValue() == 0) output else ByteArray(0))
-            }
-        } catch (_: Throwable) {
-            ShellBytesResult(-1, ByteArray(0))
-        }
+    private fun fail(detail: String) {
+        AndroidAgentLogger.warn("Agent accessibility action=root_screenshot outcome=failed $detail")
     }
 }
