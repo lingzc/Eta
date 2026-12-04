@@ -44,8 +44,8 @@ class AgentRuntimeWireTest {
     fun legacySearchSuggestionsEventsAreIgnoredAndBlockSourcesRoundTrip() {
         assertNull(AgentEventJsonCodec.decode("""{"type":"search_suggestions","round":2,"index":4,"html":"忽略"}"""))
         val sources = listOf(
-            io.github.mangi.eta.agent.model.CitationSource("https://example.com/a", "来源 A"),
-            io.github.mangi.eta.agent.model.CitationSource("https://example.com/b", "来源 B"),
+            io.github.mangi.eta.agent.model.format.CitationSource("https://example.com/a", "来源 A"),
+            io.github.mangi.eta.agent.model.format.CitationSource("https://example.com/b", "来源 B"),
         )
         val blockEnd = AgentEvent.AssistantBlockEnd(
             round = 1,
