@@ -30,20 +30,20 @@ import io.github.mangi.eta.agent.model.provider.readProviderSse
 
 import io.github.mangi.eta.agent.model.format.CitationFormatter
 import io.github.mangi.eta.agent.model.format.CitationSource
-import io.github.mangi.eta.agent.model.AgentHttpClient
-import io.github.mangi.eta.agent.model.AgentModelClient
-import io.github.mangi.eta.agent.model.AgentModelFailure
-import io.github.mangi.eta.agent.model.AgentProviderClient
-import io.github.mangi.eta.agent.model.AssistantBlockKind
-import io.github.mangi.eta.agent.model.AuthorizedProviderHttp
-import io.github.mangi.eta.agent.model.EndpointKind
-import io.github.mangi.eta.agent.model.ProviderCapabilities
-import io.github.mangi.eta.agent.model.ProviderEvent
-import io.github.mangi.eta.agent.model.ProviderRequest
-import io.github.mangi.eta.agent.model.ProviderRequestHeaders
-import io.github.mangi.eta.agent.model.ProviderRequestPurpose
-import io.github.mangi.eta.agent.model.ProviderResponse
-import io.github.mangi.eta.agent.model.ProviderUrls
+import io.github.mangi.eta.agent.model.provider.AgentHttpClient
+import io.github.mangi.eta.agent.model.provider.AgentModelClient
+import io.github.mangi.eta.agent.model.provider.AgentModelFailure
+import io.github.mangi.eta.agent.model.provider.AgentProviderClient
+import io.github.mangi.eta.agent.model.provider.AssistantBlockKind
+import io.github.mangi.eta.agent.model.provider.AuthorizedProviderHttp
+import io.github.mangi.eta.agent.model.provider.EndpointKind
+import io.github.mangi.eta.agent.model.provider.ProviderCapabilities
+import io.github.mangi.eta.agent.model.provider.ProviderEvent
+import io.github.mangi.eta.agent.model.provider.ProviderRequest
+import io.github.mangi.eta.agent.model.provider.ProviderRequestHeaders
+import io.github.mangi.eta.agent.model.provider.ProviderRequestPurpose
+import io.github.mangi.eta.agent.model.provider.ProviderResponse
+import io.github.mangi.eta.agent.model.provider.ProviderUrls
 import io.github.mangi.eta.agent.model.readProviderSse
 
 internal object OpenAiResponsesProvider : AgentProviderClient {

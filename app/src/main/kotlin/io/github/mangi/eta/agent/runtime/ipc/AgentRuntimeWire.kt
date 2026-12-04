@@ -35,7 +35,7 @@ import io.github.mangi.eta.agent.model.format.CitationSource
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
 import io.github.mangi.eta.agent.runtime.GuiControlStatus
-import io.github.mangi.eta.agent.runtime.AgentLegacyConversationProjection
+import io.github.mangi.eta.agent.runtime.archive.AgentLegacyConversationProjection
 
 /**
  * AgentRuntime 跨进程通信协议。

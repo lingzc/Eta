@@ -16,9 +16,9 @@ import io.github.mangi.eta.agent.model.provider.readProviderSse
 
 import io.github.mangi.eta.agent.model.format.CitationFormatter
 import io.github.mangi.eta.agent.model.format.CitationSource
-import io.github.mangi.eta.agent.model.AgentModelFailure
-import io.github.mangi.eta.agent.model.AssistantBlockKind
-import io.github.mangi.eta.agent.model.ProviderEvent
+import io.github.mangi.eta.agent.model.provider.AgentModelFailure
+import io.github.mangi.eta.agent.model.provider.AssistantBlockKind
+import io.github.mangi.eta.agent.model.provider.ProviderEvent
 import io.github.mangi.eta.agent.model.readProviderSse
 
 /** 按 step index 构建完整回放步骤，完成事件只决定终态，不能代替流内累积。 */
