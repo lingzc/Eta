@@ -4,7 +4,7 @@ import io.github.mangi.eta.core.toSafeLogToken
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
 import io.github.mangi.eta.agent.runtime.GuiControlStatus
 
-import io.github.mangi.eta.agent.model.CitationSource
+import io.github.mangi.eta.agent.model.format.CitationSource
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
 import io.github.mangi.eta.agent.runtime.GuiControlStatus
 

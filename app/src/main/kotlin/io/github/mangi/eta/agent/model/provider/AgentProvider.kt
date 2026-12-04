@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.model.provider
 
-import io.github.mangi.eta.agent.model.CitationSource
+import io.github.mangi.eta.agent.model.format.CitationSource
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
 import io.github.mangi.eta.data.provider.ProviderConnectionProfile

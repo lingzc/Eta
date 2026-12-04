@@ -27,8 +27,8 @@ import io.github.mangi.eta.agent.model.provider.ProviderRequestPurpose
 import io.github.mangi.eta.agent.model.provider.ProviderResponse
 
 import io.github.mangi.eta.agent.model.AgentTraceFormatter
-import io.github.mangi.eta.agent.model.CitationFormatter
-import io.github.mangi.eta.agent.model.CitationSource
+import io.github.mangi.eta.agent.model.format.CitationFormatter
+import io.github.mangi.eta.agent.model.format.CitationSource
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.model.AgentModelFailure
 import io.github.mangi.eta.agent.model.AgentModelRetry

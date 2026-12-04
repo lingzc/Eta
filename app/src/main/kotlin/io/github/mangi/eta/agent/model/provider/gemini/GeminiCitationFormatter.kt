@@ -4,8 +4,8 @@ import org.json.JSONArray
 import io.github.mangi.eta.agent.model.format.CitationAnnotation
 import io.github.mangi.eta.agent.model.format.CitationFormatter
 
-import io.github.mangi.eta.agent.model.CitationFormatter
-import io.github.mangi.eta.agent.model.CitationSource
+import io.github.mangi.eta.agent.model.format.CitationFormatter
+import io.github.mangi.eta.agent.model.format.CitationSource
 
 internal object GeminiCitationFormatter {
     fun extract(annotations: JSONArray): List<CitationSource> {
