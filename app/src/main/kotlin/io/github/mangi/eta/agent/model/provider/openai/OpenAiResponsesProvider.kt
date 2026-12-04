@@ -10,7 +10,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import io.github.mangi.eta.agent.model.format.CitationAnnotation
 import io.github.mangi.eta.agent.model.provider.readProviderSse
 
 import io.github.mangi.eta.agent.model.format.CitationFormatter

@@ -1,7 +1,6 @@
 package io.github.mangi.eta.agent.model.provider.gemini
 
 import org.json.JSONArray
-import io.github.mangi.eta.agent.model.format.CitationAnnotation
 
 import io.github.mangi.eta.agent.model.format.CitationFormatter
 import io.github.mangi.eta.agent.model.format.CitationSource
