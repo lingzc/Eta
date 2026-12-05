@@ -70,11 +70,24 @@ internal object RootScreenshotFallback {
             fail("reason=decode_failed inputBytes=${result.output.size}")
             return null
         }
+        // 没有需要涂黑的区域：直接返回原图，不做整屏位图拷贝。
+        if (excludeBounds.isEmpty()) {
+            AndroidAgentLogger.debug {
+                "Agent accessibility action=root_screenshot outcome=completed " +
+                    "image=${raw.width}x${raw.height} excludedBounds=0 masked=false"
+            }
+            return raw
+        }
+        // screencap 解码出的位图不可变，Canvas 构造函数对其会抛 IllegalStateException，
+        // 必须先复制为可变副本再涂黑。
+        var working: Bitmap? = null
         return try {
-            // screencap 输出物理分辨率，无障碍窗口 bounds 是逻辑像素，按比例换算遮罩区域。
             val scaleX = raw.width.toFloat() / screenBounds.width()
             val scaleY = raw.height.toFloat() / screenBounds.height()
-            val canvas = Canvas(raw)
+            val mutable = raw.copy(Bitmap.Config.ARGB_8888, true)
+            working = mutable
+            if (!raw.isRecycled) raw.recycle()
+            val canvas = Canvas(mutable)
             val maskPaint = Paint().apply {
                 color = Color.BLACK
                 style = Paint.Style.FILL
@@ -92,11 +105,12 @@ internal object RootScreenshotFallback {
             }
             AndroidAgentLogger.debug {
                 "Agent accessibility action=root_screenshot outcome=completed " +
-                    "image=${raw.width}x${raw.height} excludedBounds=${excludeBounds.size} " +
-                    "scale=${scaleX},${scaleY}"
+                    "image=${mutable.width}x${mutable.height} excludedBounds=${excludeBounds.size} " +
+                    "scale=$scaleX,$scaleY masked=true"
             }
-            raw
+            mutable
         } catch (throwable: Throwable) {
+            working?.takeUnless { it.isRecycled }?.recycle()
             raw.takeUnless { it.isRecycled }?.recycle()
             fail("reason=mask_failed type=${throwable.javaClass.simpleName} excludedBounds=${excludeBounds.size}")
             null
