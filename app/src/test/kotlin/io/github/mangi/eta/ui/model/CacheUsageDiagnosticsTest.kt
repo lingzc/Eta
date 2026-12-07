@@ -8,6 +8,55 @@ import org.junit.Test
 
 class CacheUsageDiagnosticsTest {
     @Test
+    fun turnTotalDoesNotDoubleCountCacheOrReasoning() {
+        val usage = TokenUsageUi(
+            inputTokens = 10_000,
+            outputTokens = 500,
+            cachedTokens = 8_000,
+            cacheWriteTokens = 1_000,
+            reasoningTokens = 200,
+        )
+        assertTrue(usage.hasTokenUsage)
+        assertFalse(usage.hasPerformanceStats)
+        assertEquals(10_500, usage.totalTokens)
+    }
+
+    @Test
+    fun turnTotalUsesExistingPromptBreakdownForSeparateCacheTokens() {
+        val usage = TokenUsageUi(
+            inputTokens = 100,
+            cachedTokens = 1_000,
+            cacheWriteTokens = 200,
+            outputTokens = 50,
+        )
+        assertEquals(1_350, usage.totalTokens)
+    }
+
+    @Test
+    fun turnTotalFallsBackToContextWithoutCountingOutputTwice() {
+        val usage = TokenUsageUi(contextTokens = 1_200, outputTokens = 200)
+        assertEquals(1_200, usage.totalTokens)
+        assertEquals(300, TokenUsageUi(outputTokens = 300).totalTokens)
+    }
+
+    @Test
+    fun missingTokenUsageIsNotDisplayedAsZero() {
+        val performanceOnly = TokenUsageUi(llmMs = 1_000L, decodeTokens = 200)
+        assertTrue(performanceOnly.hasPerformanceStats)
+        assertFalse(performanceOnly.hasTokenUsage)
+        assertEquals(null, performanceOnly.totalTokens)
+        assertFalse(TokenUsageUi(reasoningTokens = 200).hasTokenUsage)
+        assertEquals(null, TokenUsageUi().totalTokens)
+    }
+
+    @Test
+    fun explicitZeroAndNegativeTokenValuesAreHandled() {
+        assertTrue(TokenUsageUi(inputTokens = 0, outputTokens = 0).hasTokenUsage)
+        assertEquals(0, TokenUsageUi(inputTokens = 0, outputTokens = 0).totalTokens)
+        assertEquals(0, TokenUsageUi(inputTokens = -10, outputTokens = -5).totalTokens)
+    }
+
+    @Test
     fun attributionSatisfiesExactTokenIdentityAcrossGrowthCompactionAndTtlExpiry() {
         val messages = listOf(
             // 第 1 轮：冷启动 10,000（全部归入增量新内容）

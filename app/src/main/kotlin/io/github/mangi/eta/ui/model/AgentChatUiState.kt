@@ -140,6 +140,19 @@ data class TokenUsageUi(
             decodeMs == null &&
             decodeTokens == null
 
+    val hasTokenUsage: Boolean
+        get() = inputTokens != null || outputTokens != null ||
+            cachedTokens != null || cacheWriteTokens != null || contextTokens != null
+
+    /** 与会话统计使用相同输入口径；缓存和推理是子集，不能重复相加。 */
+    val totalTokens: Int?
+        get() = if (hasTokenUsage) {
+            CacheUsageDiagnostics.resolvePromptBreakdown(this).promptTokens +
+                (outputTokens ?: 0).coerceAtLeast(0)
+        } else {
+            null
+        }
+
     val hasPerformanceStats: Boolean
         get() = (llmMs != null && llmMs > 0L) ||
             (toolMs != null && toolMs > 0L) ||

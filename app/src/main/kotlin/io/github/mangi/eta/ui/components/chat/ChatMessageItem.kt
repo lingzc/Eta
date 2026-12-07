@@ -1012,7 +1012,9 @@ private fun AgentMessageBlock(
                             )
                         }
                     }
-                    if (!assistantOverlay && message.usage != null && message.usage.hasPerformanceStats) {
+                    if (!assistantOverlay && message.usage != null &&
+                        (message.usage.hasPerformanceStats || message.usage.hasTokenUsage)
+                    ) {
                         TurnStatsPill(
                             usage = message.usage,
                             modifier = Modifier.padding(start = 4.dp),

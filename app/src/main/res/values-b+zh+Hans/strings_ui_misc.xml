@@ -132,6 +132,7 @@
   <string name="stats_avg_ttft">首 token 平均（TTFT）</string>
   <string name="stats_output_speed">输出速度（TPS）</string>
   <string name="stats_token_usage">Token 用量</string>
+  <string name="stats_turn_tokens">本轮 %1$s tok</string>
   <string name="stats_cache_hit">缓存命中</string>
   <string name="stats_cache_miss">未命中</string>
   <string name="stats_cache_write">缓存写入</string>

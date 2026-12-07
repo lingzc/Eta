@@ -76,16 +76,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /**
- * 单轮回答底部的轻量性能统计胶囊：
- * 平时仅展示最关键的速度/首字读数，点击弹出锚定统计卡片（模型用时、工具用时、TTFT、TPS）。
+ * 单轮回答底部的轻量统计胶囊：
+ * 展示本轮 Token 用量和速度/首字读数，点击弹出本轮用量与性能统计卡片。
  */
 @Composable
 internal fun TurnStatsPill(
     usage: TokenUsageUi,
     modifier: Modifier = Modifier,
 ) {
-    if (!usage.hasPerformanceStats) return
+    if (!usage.hasPerformanceStats && !usage.hasTokenUsage) return
     var open by remember { mutableStateOf(false) }
+    val totalTokens = usage.totalTokens
+    val tokenText = totalTokens?.let {
+        stringResource(R.string.stats_turn_tokens, formatExactTokenCount(it))
+    }
     val steps = (usage.stepCount ?: 1).coerceAtLeast(1)
     val llmMs = usage.llmMs ?: 0L
     val toolMs = usage.toolMs ?: 0L
@@ -100,13 +104,15 @@ internal fun TurnStatsPill(
     val speedText = tps?.let { "${formatTokensPerSecond(it)} tok/s" }
     val avgTtftText = avgTtftMs?.let { statDurationText(it) }
     val llmTimeText = if (llmMs > 0L) statDurationText(llmMs) else null
-    val pillLabel = when {
+    val performanceText = when {
         avgTtftText != null && speedText != null -> "$avgTtftText · $speedText"
         speedText != null -> speedText
         llmTimeText != null -> llmTimeText
         avgTtftText != null -> "TTFT $avgTtftText"
-        else -> return
+        else -> null
     }
+    val pillLabel = listOfNotNull(tokenText, performanceText).joinToString(" · ")
+        .ifEmpty { return }
 
     val interactionSource = remember { MutableInteractionSource() }
     val restingTint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.78f)
@@ -152,6 +158,12 @@ internal fun TurnStatsPill(
         )
         StatsSectionDivider()
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (totalTokens != null) {
+                StatsDetailRow(
+                    label = stringResource(R.string.stats_token_usage),
+                    value = "${formatExactTokenCount(totalTokens)} tok",
+                )
+            }
             if (llmMs > 0L) {
                 StatsDetailRow(
                     label = stringResource(R.string.stats_llm_time),
