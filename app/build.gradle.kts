@@ -29,6 +29,12 @@ require(buildMetadata == null || buildMetadata.matches(Regex("[0-9A-Za-z.-]+")))
 }
 val buildMetadataSuffix = buildMetadata?.let { "+$it" }.orEmpty()
 
+// Comparison previews share the production package/signature for in-place A/B testing.
+val attachmentPicker = providers.gradleProperty("eta.attachmentPicker").orElse("standard").get()
+require(attachmentPicker in setOf("standard", "separate", "unified"))
+val attachmentPreview = attachmentPicker != "standard"
+val attachmentPreviewName = if (attachmentPicker == "separate") "files-A-preview.1" else "files-B-preview.1"
+
 android {
     namespace = "io.github.mangi.eta"
     compileSdk {
@@ -43,8 +49,9 @@ android {
         minSdk = 33
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026120801
-        versionName = "3.4.5"
+        versionCode = if (attachmentPreview) 2026121201 else 2026120801
+        versionName = if (attachmentPreview) "3.4.5-$attachmentPreviewName" else "3.4.5"
+        buildConfigField("String", "ATTACHMENT_PICKER", "\"$attachmentPicker\"")
 
         ndk {
             // 同时过滤本地与依赖 AAR 的原生库，确保 APK 仅包含 ARM64。

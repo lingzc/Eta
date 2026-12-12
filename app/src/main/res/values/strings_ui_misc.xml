@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <resources>
+  <string name="attachment_root_file">Root files</string>
+  <string name="attachment_system_file">System file picker</string>
+  <string name="attachment_browser_title">Select files</string>
+  <string name="attachment_browser_notice">Read-only browsing, including hidden files. Protected directories require Root enabled in Eta. Selected files are only added to your draft; sending allows the agent to read them and may send their contents to your model provider.</string>
+  <string name="attachment_browser_storage">Storage</string>
+  <string name="attachment_browser_go">Go</string>
+  <string name="attachment_browser_up">Up</string>
+  <string name="attachment_browser_filter">Filter this directory</string>
+  <string name="attachment_browser_loading">Loading directory…</string>
+  <string name="attachment_browser_root_required">Cannot access this directory. Enable Root in Eta and grant access, then retry.</string>
+  <string name="attachment_browser_timeout">Directory listing timed out. Retry or choose a smaller directory.</string>
+  <string name="attachment_browser_output_limit">Directory output exceeded the limit or was incomplete. Open a subdirectory using Enter path.</string>
+  <string name="attachment_browser_denied">Directory unavailable or access denied. Root does not guarantee access to every path.</string>
+  <string name="attachment_browser_retry">Retry</string>
+  <string name="attachment_browser_empty">Empty directory or no matching files</string>
+  <string name="attachment_browser_limited">Showing at most 2,000 entries. Filtering only searches loaded entries; use Enter path for other subdirectories.</string>
+  <string name="attachment_browser_selection">Selected: %1$d / 50</string>
+  <string name="attachment_browser_clear">Clear selection</string>
   <!-- Community catalog -->
   <string name="catalog_i18n_title">Add from models.dev</string>
   <string name="catalog_i18n_entry_summary">Browse the models.dev community catalog and pick models</string>

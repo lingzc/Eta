@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <resources>
+  <string name="attachment_root_file">Root 檔案</string>
+  <string name="attachment_system_file">系統檔案選擇器</string>
+  <string name="attachment_browser_title">選擇檔案</string>
+  <string name="attachment_browser_notice">唯讀瀏覽，包含隱藏檔案。受保護目錄需要在 Eta 中啟用並授予 Root。選取檔案僅加入草稿；傳送後允許 Agent 讀取，內容可能傳送給模型服務商。</string>
+  <string name="attachment_browser_storage">內部儲存</string>
+  <string name="attachment_browser_go">前往</string>
+  <string name="attachment_browser_up">上一層</string>
+  <string name="attachment_browser_filter">篩選目前目錄</string>
+  <string name="attachment_browser_loading">正在讀取目錄…</string>
+  <string name="attachment_browser_root_required">無法存取此目錄。請在 Eta 中啟用 Root 並授權後重試。</string>
+  <string name="attachment_browser_timeout">目錄讀取逾時，請重試或選擇較小目錄。</string>
+  <string name="attachment_browser_output_limit">目錄輸出超限或不完整，請透過「輸入路徑」進入子目錄。</string>
+  <string name="attachment_browser_denied">目錄不存在或無權存取。Root 不保證能存取所有路徑。</string>
+  <string name="attachment_browser_retry">重試</string>
+  <string name="attachment_browser_empty">目錄為空或沒有符合的檔案</string>
+  <string name="attachment_browser_limited">最多顯示 2,000 項。篩選僅搜尋已載入項，其他子目錄可透過「輸入路徑」存取。</string>
+  <string name="attachment_browser_selection">已選：%1$d / 50</string>
+  <string name="attachment_browser_clear">清空選擇</string>
   <!-- Community catalog -->
   <string name="catalog_i18n_title">從 models.dev 新增</string>
   <string name="catalog_i18n_entry_summary">瀏覽 models.dev 社群目錄並選擇模型</string>

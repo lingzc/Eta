@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.BuildConfig
 import io.github.mangi.eta.agent.model.AgentFileReference
 import io.github.mangi.eta.agent.model.AgentFileReferenceKind
 import io.github.mangi.eta.ui.model.PendingFileReferenceUi
@@ -195,6 +196,7 @@ internal fun AgentAttachmentPickerButton(
     val context = LocalContext.current
     var showPopup by remember { mutableStateOf(false) }
     var showPathDialog by remember { mutableStateOf(false) }
+    var browserStartPath by remember { mutableStateOf<String?>(null) }
     val pathInputState = remember { TextFieldState() }
     var buttonTopPx by remember { mutableFloatStateOf(0f) }
     var buttonBottomPx by remember { mutableFloatStateOf(0f) }
@@ -229,18 +231,27 @@ internal fun AgentAttachmentPickerButton(
         stringResource(R.string.attachment_file),
         stringResource(R.string.attachment_folder),
         stringResource(R.string.attachment_enter_path),
-    )
+    ) + when (BuildConfig.ATTACHMENT_PICKER) {
+        "separate" -> listOf(stringResource(R.string.attachment_root_file))
+        "unified" -> listOf(stringResource(R.string.attachment_system_file))
+        else -> emptyList()
+    }
     val onSelectOption: (Int) -> Unit = { index ->
         when (index) {
             0 -> photoPicker.launch(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
             )
-            1 -> filePicker.launch(arrayOf("*/*"))
+            1 -> if (BuildConfig.ATTACHMENT_PICKER == "unified") {
+                browserStartPath = "/storage/emulated/0"
+            } else filePicker.launch(arrayOf("*/*"))
             2 -> folderPicker.launch(null)
             3 -> {
                 pathInputState.clearText()
                 showPathDialog = true
             }
+            4 -> if (BuildConfig.ATTACHMENT_PICKER == "separate") {
+                browserStartPath = "/"
+            } else filePicker.launch(arrayOf("*/*"))
         }
     }
 
@@ -282,6 +293,7 @@ internal fun AgentAttachmentPickerButton(
                 MiuixIcons.Glass.File,
                 MiuixIcons.Glass.FolderOutline,
                 MiuixIcons.Glass.Edit,
+                MiuixIcons.Glass.FolderOutline,
             )
         }
         TopLayer {
@@ -314,6 +326,18 @@ internal fun AgentAttachmentPickerButton(
                 }
             }
         }
+    }
+
+    browserStartPath?.let { startPath ->
+        AttachmentBrowserDialog(
+            initialPath = startPath,
+            backdrop = glassBackdrop,
+            onDismiss = { browserStartPath = null },
+            onSelect = { paths ->
+                browserStartPath = null
+                paths.forEach(onAttachFilePath)
+            },
+        )
     }
 
     GlassDialog(

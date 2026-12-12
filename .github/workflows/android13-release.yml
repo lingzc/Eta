@@ -8,6 +8,11 @@ on:
     tags:
       - "A13-v*"
   workflow_dispatch:
+    inputs:
+      comparison:
+        description: "构建文件选择器 A/B 测试包（不发布正式版）"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +23,11 @@ concurrency:
 
 jobs:
   release:
-    name: 构建并签名 Android 13 正式版 APK
+    name: 构建并签名 Android 13 APK (${{ matrix.picker }})
+    strategy:
+      fail-fast: false
+      matrix:
+        picker: ${{ fromJSON(inputs.comparison && '["separate","unified"]' || '["standard"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -84,6 +93,16 @@ jobs:
           echo "$ETA_RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/eta-a13-release.p12"
           chmod 600 "$RUNNER_TEMP/eta-a13-release.p12"
 
+      - name: 文件浏览与附件回归测试
+        if: inputs.comparison
+        shell: bash
+        run: >-
+          ./gradlew --no-daemon :app:testDebugUnitTest
+          -Peta.attachmentPicker=${{ matrix.picker }}
+          --tests "io.github.mangi.eta.agent.device.AttachmentDirectoryBrowserTest"
+          --tests "io.github.mangi.eta.agent.device.AgentFileReferenceGatewayTest"
+          --tests "io.github.mangi.eta.ui.model.CacheUsageDiagnosticsTest"
+
       - name: 构建 Release APK
         env:
           ETA_RELEASE_STORE_FILE: ${{ runner.temp }}/eta-a13-release.p12
@@ -91,7 +110,7 @@ jobs:
           ETA_RELEASE_KEY_ALIAS: ${{ secrets.ETA_RELEASE_KEY_ALIAS }}
           ETA_RELEASE_KEY_PASSWORD: ${{ secrets.ETA_RELEASE_KEY_PASSWORD }}
         shell: bash
-        run: ./gradlew --no-daemon :app:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease -Peta.attachmentPicker=${{ matrix.picker }}
 
       - name: 校验签名与版本
         shell: bash
@@ -118,7 +137,7 @@ jobs:
       - name: 上传 Release APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: eta-android13-release
+          name: ${{ matrix.picker == 'standard' && 'eta-android13-release' || format('eta-files-{0}', matrix.picker) }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 90
@@ -126,7 +145,7 @@ jobs:
       - name: 上传混淆映射表
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: eta-android13-release-mapping
+          name: eta-android13-release-mapping-${{ matrix.picker }}
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
           retention-days: 90
